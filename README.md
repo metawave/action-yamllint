@@ -34,7 +34,10 @@ Simple usage:
 ### File/Directory Examples
 - `.` - All YAML files recursively (default)
 - `file1.yaml file2.yaml` - Specific files
-- `kustomize/**/*.yaml mychart/*values.yaml` - Pattern matching
+- `kustomize/**/*.yaml mychart/*values.yaml` - Pattern matching (`**` matches recursively)
+
+Entries can be separated by spaces or newlines. A pattern without any matching file fails the action.
+Paths containing spaces cannot be listed directly; use `?` as a placeholder instead, e.g. `my?file.yaml`.
 
 ## Outputs
 

@@ -44,16 +44,38 @@ if [[ "$INPUT_NO_WARNINGS" == "true" ]]; then
     options+=(--no-warnings)
 fi
 
-# Enable globstar so ** globs recursively
-shopt -s globstar
+# Splits file_or_dir on whitespace (including newlines) and expands glob patterns
+collect_targets() {
+    local -a words
+    read -r -d '' -a words <<< "${INPUT_FILE_OR_DIR}" || true
+    if [[ ${#words[@]} -eq 0 ]]; then
+        words=(.)
+    fi
 
-# Run yamllint with the configured options
-echo "Running: yamllint ${options[*]} ${INPUT_FILE_OR_DIR:-.}"
-yamllint "${options[@]}" "${INPUT_FILE_OR_DIR:-.}" | tee -a "$LOGFILE"
+    shopt -s globstar nullglob
+    local word
+    for word in "${words[@]}"; do
+        if [[ "$word" == *[*?[]* ]]; then
+            # shellcheck disable=SC2206
+            local -a matches=($word)
+            if [[ ${#matches[@]} -eq 0 ]]; then
+                echo "Error: No files match pattern '$word'" >&2
+                return 1
+            fi
+            targets+=("${matches[@]}")
+        else
+            targets+=("$word")
+        fi
+    done
+    shopt -u globstar nullglob
+}
+
+declare -a targets
+collect_targets || exit 1
+
+echo "Running: yamllint ${options[*]} ${targets[*]}"
+yamllint "${options[@]}" "${targets[@]}" | tee -a "$LOGFILE"
 exitcode=$?
-
-# Disable globstar
-shopt -u globstar
 
 # Set output variable for GitHub Actions
 echo "logfile=$(realpath "${LOGFILE}")" >> "$GITHUB_OUTPUT"
