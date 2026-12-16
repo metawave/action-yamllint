@@ -117,11 +117,11 @@ This action follows [Semantic Versioning](https://semver.org/). Every release us
 `ghcr.io/metawave/action-yamllint:vX.Y.Z`, so a version tag fixes both the action and the yamllint version it runs:
 
 ```yaml
-- uses: metawave/action-yamllint@v1.1.0  # Use a specific version
+- uses: metawave/action-yamllint@v1.0.1  # Use a specific version
 - uses: metawave/action-yamllint@v1      # Use the latest v1.x.x release
 ```
 
-Releases before v1.1.0 use the moving image `:latest` and therefore do not pin the image.
+Releases before v1.0.1 use the moving image `:latest` and therefore do not pin the image.
 
 ### Releasing
 
