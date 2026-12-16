@@ -1,4 +1,4 @@
-name: Update Semver
+name: Release
 on:
   push:
     branches-ignore:
@@ -6,7 +6,48 @@ on:
     tags:
       - 'v*.*.*'
 jobs:
+  docker-build:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Verify action.yml uses the release image
+        run: |
+          if ! grep -qF "image: 'docker://${IMAGE}'" action.yml; then
+            echo "::error file=action.yml::image must be 'docker://${IMAGE}'"
+            exit 1
+          fi
+
+      - name: Login to Docker Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse to overwrite an existing release image
+        run: |
+          if docker manifest inspect "${IMAGE}" > /dev/null 2>&1; then
+            echo "::error::${IMAGE} already exists, release images are immutable"
+            exit 1
+          fi
+
+      - name: Build and push release image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}
+
   update-semver:
+    needs: docker-build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
