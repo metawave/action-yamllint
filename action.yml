@@ -31,7 +31,7 @@ outputs:
 
 runs:
   using: 'docker'
-  image: 'docker://ghcr.io/metawave/action-yamllint:v1.1.0'
+  image: 'docker://ghcr.io/metawave/action-yamllint:v1.0.1'
   args:
     - ${{ inputs.file_or_dir }}
     - ${{ inputs.config_file }}
