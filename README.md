@@ -110,10 +110,17 @@ config_data: |
 
 ## Versioning
 
-This action follows [Semantic Versioning](https://semver.org/). Use a specific version tag for stability:
+This action follows [Semantic Versioning](https://semver.org/). Every release uses its own immutable image
+`ghcr.io/metawave/action-yamllint:vX.Y.Z`, so a version tag fixes both the action and the yamllint version it runs:
 
 ```yaml
-- uses: metawave/action-yamllint@v1.0.0  # Use a specific version
+- uses: metawave/action-yamllint@v1.1.0  # Use a specific version
 - uses: metawave/action-yamllint@v1      # Use the latest v1.x.x release
-- uses: metawave/action-yamllint@main    # Use the latest development version
 ```
+
+Releases before v1.1.0 use the moving image `:latest` and therefore do not pin the image.
+
+### Releasing
+
+1. Set the image in `action.yml` to the new version, e.g. `docker://ghcr.io/metawave/action-yamllint:v1.2.0`, and merge it to `main`.
+2. Push the tag `v1.2.0`. The release workflow verifies `action.yml`, builds and pushes the image and then moves `v1` and `v1.2`.
