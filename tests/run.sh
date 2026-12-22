@@ -111,7 +111,7 @@ leave_log_with_findings() {
 expect_workspace_exit() {
     local expected=$1 workspace=$2 file_or_dir=$3 runner_temp=$4 actual
     (cd "$workspace" && INPUT_FILE_OR_DIR="$file_or_dir" INPUT_FORMAT=parsable INPUT_STRICT=false \
-        LOGFILE= RUNNER_TEMP="$runner_temp" GITHUB_OUTPUT=/dev/null "$entrypoint" > /dev/null 2>&1)
+        LOGFILE='' RUNNER_TEMP="$runner_temp" GITHUB_OUTPUT=/dev/null "$entrypoint" > /dev/null 2>&1)
     actual=$?
     report "$([[ $actual -eq $expected ]] && echo true || echo false)" \
         "workspace glob: file_or_dir='$file_or_dir' RUNNER_TEMP='$runner_temp' -> $actual, expected $expected"
@@ -121,7 +121,7 @@ expect_log_outside_workspace() {
     local workspace=$1 runner_temp=$2 output reported passed=true
     output=$(mktemp)
     (cd "$workspace" && INPUT_FILE_OR_DIR='*' INPUT_FORMAT=parsable INPUT_STRICT=false \
-        LOGFILE= RUNNER_TEMP="$runner_temp" GITHUB_OUTPUT="$output" "$entrypoint" > /dev/null 2>&1)
+        LOGFILE='' RUNNER_TEMP="$runner_temp" GITHUB_OUTPUT="$output" "$entrypoint" > /dev/null 2>&1)
     reported=$(sed -n 's/^logfile=//p' "$output")
     [[ $reported == "$(realpath "$runner_temp")"/* && -f $reported ]] || passed=false
     [[ -z $(find "$workspace" -maxdepth 1 -newer "$output" -name 'yamllint-??????') ]] || passed=false
@@ -132,7 +132,7 @@ expect_log_outside_workspace() {
 expect_log_in_workspace_without_runner_temp() {
     local workspace=$1 passed=true
     (cd "$workspace" && INPUT_FILE_OR_DIR='valid.yaml' INPUT_FORMAT=parsable INPUT_STRICT=false \
-        LOGFILE= RUNNER_TEMP=/nonexistent/runner-temp GITHUB_OUTPUT=/dev/null "$entrypoint" > /dev/null 2>&1)
+        LOGFILE='' RUNNER_TEMP=/nonexistent/runner-temp GITHUB_OUTPUT=/dev/null "$entrypoint" > /dev/null 2>&1)
     compgen -G "$workspace/yamllint-??????" > /dev/null || passed=false
     report "$passed" "generated log file falls back to the workspace when RUNNER_TEMP is unavailable"
 }
