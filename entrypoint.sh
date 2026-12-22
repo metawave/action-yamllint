@@ -73,10 +73,10 @@ collect_targets() {
 declare -a targets
 collect_targets || exit 1
 
-echo "Running: yamllint ${options[*]} ${targets[*]}"
+echo "Running: yamllint ${options[*]} -- ${targets[*]}"
 # Keep going when yamllint fails so the logfile output is still written
 exitcode=0
-yamllint "${options[@]}" "${targets[@]}" | tee -a "$LOGFILE" || exitcode=$?
+yamllint "${options[@]}" -- "${targets[@]}" | tee -a "$LOGFILE" || exitcode=$?
 
 # Set output variable for GitHub Actions
 echo "logfile=$(realpath "${LOGFILE}")" >> "$GITHUB_OUTPUT"

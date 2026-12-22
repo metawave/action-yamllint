@@ -94,6 +94,17 @@ expect_exit $LINT_OK      "with?space.yaml"           true
 expect_exit $LINT_ERROR   "missing/**/*.yaml"         false
 expect_exit $YAMLLINT_FILE_NOT_FOUND "missing.yaml"  false
 
+# Verify filenames starting with '-' are treated as paths rather than yamllint flags.
+dash_dir=$(mktemp -d)
+cp -r "$repo_dir/tests/fixtures/." "$dash_dir/"
+printf -- '---\nname: dash\n' > "$dash_dir/-leading-dash.yaml"
+cd "$dash_dir" || exit 1
+expect_exit $LINT_OK "*.yaml" true
+expect_exit $LINT_OK "-leading-dash.yaml" true
+expect_exit $YAMLLINT_FILE_NOT_FOUND "-" false
+cd "$repo_dir/tests/fixtures" || exit 1
+rm -rf "$dash_dir"
+
 # Copy the fixtures and add a file with a syntax error, so failing runs can be tested
 # without affecting the checks above.
 fixtures_dir=$(mktemp -d)
