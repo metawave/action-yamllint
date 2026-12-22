@@ -97,9 +97,10 @@ if [[ ${#targets[@]} -eq 0 ]]; then
     exit 0
 fi
 
-echo "Running: yamllint ${options[*]} ${targets[*]}"
-yamllint "${options[@]}" "${targets[@]}" | tee -a "$LOGFILE"
-exitcode=$?
+echo "Running: yamllint ${options[*]} -- ${targets[*]}"
+# Keep going when yamllint fails so the logfile output is still written
+exitcode=0
+yamllint "${options[@]}" -- "${targets[@]}" | tee -a "$LOGFILE" || exitcode=$?
 
 # Set output variable for GitHub Actions
 echo "logfile=$(realpath "${LOGFILE}")" >> "$GITHUB_OUTPUT"
