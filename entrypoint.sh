@@ -11,8 +11,7 @@ echo "
 
 # Create a temporary log file if not specified
 if [[ -z "$LOGFILE" ]]; then
-  LOGFILE=$(mktemp yamllint-XXXXXX)
-  if [[ $? -ne 0 ]]; then
+  if ! LOGFILE=$(mktemp yamllint-XXXXXX); then
     echo "Error: Failed to create temporary log file" >&2
     exit 1
   fi

@@ -15,6 +15,9 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v7
 
+      - name: Run shellcheck
+        run: shellcheck entrypoint.sh tests/run.sh
+
       - name: Build image
         run: docker build -t action-yamllint:test .
 
@@ -22,3 +25,31 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/src" --entrypoint /src/tests/run.sh
           action-yamllint:test /entrypoint.sh
+
+      - name: Smoke-test container entrypoint contract
+        run: |
+          workdir=$(mktemp -d)
+          tmpdir=$(mktemp -d)
+          outdir=$(mktemp -d)
+          trap 'rm -rf "$workdir" "$tmpdir" "$outdir"' EXIT
+          cp -r tests/fixtures/. "$workdir/"
+          touch "$outdir/output"
+          docker run --rm \
+            -v "$workdir:/github/workspace" \
+            -v "$tmpdir:/github/runner_temp" \
+            -v "$outdir/output:/github/file_commands/set_output" \
+            -w /github/workspace \
+            -e INPUT_FILE_OR_DIR=valid.yaml \
+            -e INPUT_FORMAT=parsable \
+            -e INPUT_STRICT=false \
+            -e INPUT_NO_WARNINGS=false \
+            -e RUNNER_TEMP=/github/runner_temp \
+            -e GITHUB_OUTPUT=/github/file_commands/set_output \
+            action-yamllint:test
+          reported=$(sed -n 's/^logfile=//p' "$outdir/output")
+          echo "reported logfile=$reported"
+          test -n "$reported"
+          # Map container workspace path back until #19 fixes host-accessible outputs.
+          [[ "$reported" == /github/workspace/* ]]
+          host_logfile="$workdir/${reported#/github/workspace/}"
+          test -f "$host_logfile"

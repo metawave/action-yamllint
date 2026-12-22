@@ -112,6 +112,55 @@ expect_generated_logfile_output $LINT_ERROR     "syntax-error.yaml" false
 expect_generated_logfile_output $LINT_WARNING   "nested/**/*.yml"   true
 expect_log_contains_findings "syntax-error.yaml"
 
+# Check remaining inputs: config_file, config_data, no_warnings, and format=github.
+check_input_case() {
+    local description=$1 expected=$2 must_contain=$3 must_not_contain=$4
+    shift 4
+    local output logfile actual passed=true
+    output=$(mktemp)
+    logfile=$(mktemp)
+    env LOGFILE="$logfile" GITHUB_OUTPUT="$output" "$@" "$entrypoint" > /dev/null 2>&1
+    actual=$?
+    [[ $actual -eq $expected ]] || passed=false
+    if [[ -n $must_contain ]] && ! grep -qF -- "$must_contain" "$logfile"; then
+        passed=false
+    fi
+    if [[ -n $must_not_contain ]] && grep -qF -- "$must_not_contain" "$logfile"; then
+        passed=false
+    fi
+    report "$passed" "$description -> exit $actual (expected $expected)"
+    rm -f "$output" "$logfile"
+}
+
+config_dir=$(mktemp -d)
+printf -- 'extends: default\nrules:\n  document-start: disable\n' > "$config_dir/custom.yml"
+
+check_input_case "config_file disables document-start" $LINT_OK "" "" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=parsable INPUT_STRICT=true \
+    INPUT_CONFIG_FILE="$config_dir/custom.yml"
+
+check_input_case "config_data (single-line) disables document-start" $LINT_OK "" "" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=parsable INPUT_STRICT=true \
+    INPUT_CONFIG_DATA="{extends: default, rules: {document-start: disable}}"
+
+check_input_case "config_data (multi-line) disables document-start" $LINT_OK "" "" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=parsable INPUT_STRICT=true \
+    INPUT_CONFIG_DATA=$'extends: default\nrules:\n  document-start: disable'
+
+# In yamllint, --no-warnings suppresses warning output while --strict still exits with 2.
+check_input_case "no_warnings suppresses warnings (strict=false)" $LINT_OK "" "[warning]" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=parsable INPUT_STRICT=false \
+    INPUT_NO_WARNINGS=true
+
+check_input_case "no_warnings suppresses warnings (strict=true still exits 2)" $LINT_WARNING "" "[warning]" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=parsable INPUT_STRICT=true \
+    INPUT_NO_WARNINGS=true
+
+check_input_case "format=github emits workflow warning annotation" $LINT_OK "::warning " "" \
+    INPUT_FILE_OR_DIR="nested/deep/warning.yml" INPUT_FORMAT=github INPUT_STRICT=false
+
+rm -rf "$config_dir"
+
 if [[ $failures -gt 0 ]]; then
     echo "$failures test(s) failed"
     exit 1
