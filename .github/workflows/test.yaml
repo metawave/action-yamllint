@@ -49,7 +49,8 @@ jobs:
           reported=$(sed -n 's/^logfile=//p' "$outdir/output")
           echo "reported logfile=$reported"
           test -n "$reported"
-          # Map container workspace path back until #19 fixes host-accessible outputs.
-          [[ "$reported" == /github/workspace/* ]]
-          host_logfile="$workdir/${reported#/github/workspace/}"
+          # Map container paths back until #19 fixes host-accessible outputs.
+          # With RUNNER_TEMP mounted, the generated log file is created there, outside the workspace.
+          [[ "$reported" == /github/runner_temp/* ]]
+          host_logfile="$tmpdir/${reported#/github/runner_temp/}"
           test -f "$host_logfile"
