@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run shellcheck
-        run: shellcheck entrypoint.sh tests/run.sh
+        run: shellcheck entrypoint.sh wrapper.sh tests/run.sh tests/wrapper.sh
 
       - name: Build image
         run: docker build -t action-yamllint:test .
@@ -49,8 +49,65 @@ jobs:
           reported=$(sed -n 's/^logfile=//p' "$outdir/output")
           echo "reported logfile=$reported"
           test -n "$reported"
-          # Map container paths back until #19 fixes host-accessible outputs.
+          # Map the container path back to the mounted host directory.
           # With RUNNER_TEMP mounted, the generated log file is created there, outside the workspace.
           [[ "$reported" == /github/runner_temp/* ]]
           host_logfile="$tmpdir/${reported#/github/runner_temp/}"
           test -f "$host_logfile"
+
+      - name: Test composite wrapper
+        run: tests/wrapper.sh
+
+      - name: Tag local image as the pinned release image
+        run: |
+          image=$(sed -n 's/^[[:space:]]*YAMLLINT_IMAGE: //p' action.yml)
+          test -n "$image"
+          docker tag action-yamllint:test "$image"
+
+      - name: Run composite action
+        id: composite_ok
+        uses: ./
+        with:
+          file_or_dir: tests/fixtures/valid.yaml
+
+      - name: Check host-accessible logfile output
+        env:
+          LOGFILE: ${{ steps.composite_ok.outputs.logfile }}
+        run: |
+          echo "logfile=$LOGFILE"
+          test -f "$LOGFILE"
+          case "$LOGFILE" in
+            "$(realpath "$RUNNER_TEMP")"/*) ;;
+            *)
+              echo "::error::logfile not under RUNNER_TEMP: $LOGFILE"
+              exit 1
+              ;;
+          esac
+          if compgen -G "$GITHUB_WORKSPACE/yamllint-??????" > /dev/null; then
+            echo "::error::generated log file was created in the workspace"
+            exit 1
+          fi
+
+      - name: Run composite action on lint failure
+        id: composite_fail
+        continue-on-error: true
+        uses: ./
+        with:
+          file_or_dir: tests/fixtures/nested/deep/warning.yml
+          strict: "true"
+
+      - name: Check logfile output on lint failure
+        env:
+          LOGFILE: ${{ steps.composite_fail.outputs.logfile }}
+          OUTCOME: ${{ steps.composite_fail.outcome }}
+        run: |
+          echo "outcome=$OUTCOME logfile=$LOGFILE"
+          test "$OUTCOME" = failure
+          test -f "$LOGFILE"
+          case "$LOGFILE" in
+            "$(realpath "$RUNNER_TEMP")"/*) ;;
+            *)
+              echo "::error::logfile not under RUNNER_TEMP: $LOGFILE"
+              exit 1
+              ;;
+          esac

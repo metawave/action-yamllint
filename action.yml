@@ -28,17 +28,23 @@ inputs:
 outputs:
   logfile:
     description: "Path to the yamllint log file containing all linting results"
+    value: ${{ steps.yamllint.outputs.logfile }}
 
 runs:
-  using: 'docker'
-  image: 'docker://ghcr.io/metawave/action-yamllint:v1.0.1'
-  args:
-    - ${{ inputs.file_or_dir }}
-    - ${{ inputs.config_file }}
-    - ${{ inputs.config_data }}
-    - ${{ inputs.format }}
-    - ${{ inputs.strict }}
-    - ${{ inputs.no_warnings }}
+  using: 'composite'
+  steps:
+    - id: yamllint
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        YAMLLINT_IMAGE: ghcr.io/metawave/action-yamllint:v1.0.1
+        INPUT_FILE_OR_DIR: ${{ inputs.file_or_dir }}
+        INPUT_CONFIG_FILE: ${{ inputs.config_file }}
+        INPUT_CONFIG_DATA: ${{ inputs.config_data }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_NO_WARNINGS: ${{ inputs.no_warnings }}
+      run: bash "$GITHUB_ACTION_PATH/wrapper.sh"
 
 branding:
   color: blue

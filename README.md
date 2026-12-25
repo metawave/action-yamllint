@@ -43,7 +43,7 @@ Paths containing spaces cannot be listed directly; use `?` as a placeholder inst
 
 | Output | Description |
 |--------|-------------|
-| `logfile` | Path to the yamllint log file containing all linting results |
+| `logfile` | Host path of the yamllint log file containing all linting results. The file is created in `$RUNNER_TEMP`, outside the workspace, and is set even when linting fails |
 
 ### Using the Output
 
@@ -125,5 +125,5 @@ Releases before v1.0.1 use the moving image `:latest` and therefore do not pin t
 
 ### Releasing
 
-1. Set the image in `action.yml` to the new version, e.g. `docker://ghcr.io/metawave/action-yamllint:v1.2.0`, and merge it to `main`.
+1. Set `YAMLLINT_IMAGE` in `action.yml` to the new version, e.g. `ghcr.io/metawave/action-yamllint:v1.2.0`, and merge it to `main`.
 2. Push the tag `v1.2.0`. The release workflow verifies `action.yml`, builds and pushes the image and then moves `v1` and `v1.2`.
