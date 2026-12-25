@@ -20,8 +20,8 @@ jobs:
 
       - name: Verify action.yml uses the release image
         run: |
-          if ! grep -qF "image: 'docker://${IMAGE}'" action.yml; then
-            echo "::error file=action.yml::image must be 'docker://${IMAGE}'"
+          if ! grep -qF "YAMLLINT_IMAGE: ${IMAGE}" action.yml; then
+            echo "::error file=action.yml::YAMLLINT_IMAGE must be ${IMAGE}"
             exit 1
           fi
 
